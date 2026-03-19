@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>信息查询登记表</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 16px 40px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      padding: 28px 24px 22px;
+      text-align: center;
+      color: #fff;
+    }
+    .header .icon { font-size: 40px; margin-bottom: 8px; }
+    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+    .header p  { font-size: 13px; opacity: .85; margin-top: 4px; }
+
+    /* ── Steps ── */
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 0;
+      padding: 16px 24px 0;
+    }
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: 60%;
+      width: 80%;
+      height: 2px;
+      background: #e0e0e0;
+      z-index: 0;
+    }
+    .step.done:not(:last-child)::after { background: #667eea; }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      color: #999;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; z-index: 1;
+      transition: all .3s;
+    }
+    .step.active .step-dot { background: #667eea; color: #fff; box-shadow: 0 0 0 4px rgba(102,126,234,.2); }
+    .step.done .step-dot   { background: #667eea; color: #fff; }
+    .step-label { font-size: 11px; color: #999; margin-top: 4px; }
+    .step.active .step-label,
+    .step.done .step-label  { color: #667eea; font-weight: 600; }
+
+    /* ── Body ── */
+    .body { padding: 24px; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .field { margin-bottom: 18px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 6px;
+    }
+    .field label span.req { color: #e74c3c; margin-left: 2px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 15px;
+      color: #333;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      background: #fafafa;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102,126,234,.15);
+      background: #fff;
+    }
+    .field textarea { resize: none; height: 80px; }
+
+    /* ── Result Box ── */
+    .result-box {
+      background: linear-gradient(135deg, #f0f4ff, #e8ecff);
+      border: 2px solid #667eea;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .result-box.show { display: block; }
+    .result-box .label { font-size: 13px; color: #667eea; font-weight: 600; margin-bottom: 6px; }
+    .result-box .number {
+      font-size: 48px;
+      font-weight: 900;
+      color: #667eea;
+      letter-spacing: 4px;
+      line-height: 1;
+    }
+    .result-box .sub { font-size: 12px; color: #888; margin-top: 8px; }
+    .result-box .name-tag {
+      display: inline-block;
+      background: #667eea;
+      color: #fff;
+      border-radius: 20px;
+      padding: 3px 14px;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .5px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(102,126,234,.4);
+    }
+    .btn-primary:active { transform: scale(.97); }
+    .btn-primary:disabled {
+      background: #ccc;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid #667eea;
+      color: #667eea;
+      margin-top: 10px;
+    }
+
+    /* ── Loading ── */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 16px 0;
+    }
+    .loading.show { display: block; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #e0e0e0;
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { font-size: 13px; color: #888; }
+
+    /* ── Success ── */
+    .success-view {
+      text-align: center;
+      padding: 20px 0 10px;
+      display: none;
+    }
+    .success-view.show { display: block; }
+    .success-icon { font-size: 64px; margin-bottom: 12px; }
+    .success-view h2 { font-size: 20px; color: #333; font-weight: 700; }
+    .success-view p  { font-size: 14px; color: #888; margin-top: 8px; line-height: 1.6; }
+    .success-num {
+      display: inline-block;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border-radius: 12px;
+      padding: 8px 24px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      margin: 14px 0;
+    }
+
+    /* ── Error ── */
+    .error-msg {
+      background: #fff0f0;
+      border: 1px solid #ffcdd2;
+      color: #e53935;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* ── Info row ── */
+    .info-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8f9ff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+    .info-row .avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .info-row .text .name { font-size: 15px; font-weight: 700; color: #333; }
+    .info-row .text .school { font-size: 12px; color: #888; margin-top: 2px; }
+    .info-row .badge {
+      margin-left: auto;
+      background: #667eea;
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px dashed #e0e0e0;
+      margin: 4px 0 18px;
+    }
+
+    .tip { font-size: 12px; color: #aaa; text-align: center; margin-top: 14px; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="icon">📋</div>
+    <h1>信息查询登记表</h1>
+    <p>请填写信息完成登记</p>
+  </div>
+
+  <!-- Steps -->
+  <div class="steps" id="stepsBar">
+    <div class="step active" id="s1">
+      <div class="step-dot">1</div>
+      <div class="step-label">查询编号</div>
+    </div>
+    <div class="step" id="s2">
+      <div class="step-dot">2</div>
+      <div class="step-label">填写信息</div>
+    </div>
+    <div class="step" id="s3">
+      <div class="step-dot">3</div>
+      <div class="step-label">完成</div>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- ══ STEP 1: 查询 ══ -->
+    <div class="section active" id="sec1">
+      <div class="field">
+        <label>姓名 <span class="req">*</span></label>
+        <input type="text" id="inputName" placeholder="请输入您的姓名" maxlength="20" />
+      </div>
+      <div class="field">
+        <label>学校名称 <span class="req">*</span></label>
+        <input type="text" id="inputSchool" placeholder="请输入学校全称" maxlength="50" />
+      </div>
+
+      <div class="error-msg" id="err1">请填写姓名和学校名称</div>
+
+      <div class="loading" id="loading1">
+        <div class="spinner"></div>
+        <p>正在查询编号，请稍候…</p>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <div class="label">您的专属编号</div>
+        <div class="number" id="resultNum">—</div>
+        <div class="sub">该编号由姓名与学校信息生成</div>
+        <div class="name-tag" id="resultTag"></div>
+      </div>
+
+      <button class="btn btn-primary" id="btnQuery" onclick="doQuery()">🔍 查询编号</button>
+      <button class="btn btn-primary" id="btnNext1" style="display:none;margin-top:10px" onclick="goStep2()">继续填写信息 →</button>
+    </div>
+
+    <!-- ══ STEP 2: 填写信息 ══ -->
+    <div class="section" id="sec2">
+
+      <!-- 已查询信息摘要 -->
+      <div class="info-row">
+        <div class="avatar" id="avatarChar">?</div>
+        <div class="text">
+          <div class="name" id="summaryName">—</div>
+          <div class="school" id="summarySchool">—</div>
+        </div>
+        <div class="badge" id="summaryNum">—</div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="field">
+        <label>手机号码 <span class="req">*</span></label>
+        <input type="tel" id="inputPhone" placeholder="请输入11位手机号" maxlength="11" />
+      </div>
+      <div class="field">
+        <label>性别</label>
+        <select id="inputGender">
+          <option value="">请选择</option>
+          <option value="男">男</option>
+          <option value="女">女</option>
+          <option value="保密">保密</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>年级 / 班级</label>
+        <input type="text" id="inputClass" placeholder="例：高三2班 / 大二" maxlength="20" />
+      </div>
+      <div class="field">
+        <label>备注（选填）</label>
+        <textarea id="inputRemark" placeholder="如有其他需要说明的信息，请在此填写"></textarea>
+      </div>
+
+      <div class="error-msg" id="err2">请填写手机号码（11位数字）</div>
+
+      <div class="loading" id="loading2">
+        <div class="spinner"></div>
+        <p>正在提交，请稍候…</p>
+      </div>
+
+      <button class="btn btn-primary" id="btnSubmit" onclick="doSubmit()">✅ 提交登记</button>
+      <button class="btn btn-outline" onclick="goStep1()">← 返回修改</button>
+    </div>
+
+    <!-- ══ STEP 3: 成功 ══ -->
+    <div class="section" id="sec3">
+      <div class="success-view show">
+        <div class="success-icon">🎉</div>
+        <h2>登记成功！</h2>
+        <div class="success-num" id="finalNum">—</div>
+        <p id="finalMsg">您的信息已成功提交<br/>请记住您的专属编号</p>
+        <button class="btn btn-primary" style="margin-top:24px" onclick="resetAll()">重新登记</button>
+      </div>
+    </div>
+
+    <p class="tip">本表单信息仅用于登记管理，请放心填写</p>
+  </div>
+</div>
+
+<script>
+  // ── 状态 ──
+  let state = { name: '', school: '', number: '', phone: '' };
+
+  // ── 编号生成算法（姓名 + 学校 → 确定性6位数字）──
+  function generateNumber(name, school) {
+    const str = (name.trim() + '|' + school.trim()).toLowerCase();
+    let hash = 5381;
+    for (let i = 0; i < str.length; i++) {
+      hash = ((hash << 5) + hash) ^ str.charCodeAt(i);
+      hash = hash >>> 0; // 转为无符号32位
+    }
+    // 映射到 100000-999999
+    const num = 100000 + (hash % 900000);
+    return String(num);
+  }
+
+  // ── Step 1: 查询 ──
+  function doQuery() {
+    const name   = document.getElementById('inputName').value.trim();
+    const school = document.getElementById('inputSchool').value.trim();
+    const err    = document.getElementById('err1');
+
+    if (!name || !school) {
+      err.textContent = '请填写姓名和学校名称';
+      err.classList.add('show');
+      return;
+    }
+    err.classList.remove('show');
+
+    // 隐藏旧结果
+    document.getElementById('resultBox').classList.remove('show');
+    document.getElementById('btnNext1').style.display = 'none';
+    document.getElementById('btnQuery').disabled = true;
+
+    // 模拟查询延迟
+    document.getElementById('loading1').classList.add('show');
+
+    setTimeout(() => {
+      document.getElementById('loading1').classList.remove('show');
+      document.getElementById('btnQuery').disabled = false;
+
+      const num = generateNumber(name, school);
+      state.name   = name;
+      state.school = school;
+      state.number = num;
+
+      document.getElementById('resultNum').textContent = num;
+      document.getElementById('resultTag').textContent = name + ' · ' + school;
+      document.getElementById('resultBox').classList.add('show');
+      document.getElementById('btnNext1').style.display = 'block';
+    }, 1200);
+  }
+
+  // ── 跳到 Step 2 ──
+  function goStep2() {
+    // 填充摘要
+    document.getElementById('avatarChar').textContent  = state.name.charAt(0);
+    document.getElementById('summaryName').textContent  = state.name;
+    document.getElementById('summarySchool').textContent = state.school;
+    document.getElementById('summaryNum').textContent   = state.number;
+
+    setStep(2);
+  }
+
+  // ── 返回 Step 1 ──
+  function goStep1() { setStep(1); }
+
+  // ── Step 2: 提交 ──
+  function doSubmit() {
+    const phone = document.getElementById('inputPhone').value.trim();
+    const err   = document.getElementById('err2');
+
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      err.textContent = '请填写正确的11位手机号码';
+      err.classList.add('show');
+      return;
+    }
+    err.classList.remove('show');
+
+    state.phone = phone;
+    document.getElementById('btnSubmit').disabled = true;
+    document.getElementById('loading2').classList.add('show');
+
+    // 收集所有数据
+    const payload = {
+      name:    state.name,
+      school:  state.school,
+      number:  state.number,
+      phone:   phone,
+      gender:  document.getElementById('inputGender').value,
+      class:   document.getElementById('inputClass').value.trim(),
+      remark:  document.getElementById('inputRemark').value.trim(),
+      time:    new Date().toLocaleString('zh-CN')
+    };
+
+    console.log('提交数据：', payload);
+
+    // ── 在此替换为真实接口 ──
+    // fetch('/api/submit', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+    //   .then(r => r.json()).then(onSuccess).catch(onError);
+
+    // 模拟提交
+    setTimeout(() => {
+      document.getElementById('loading2').classList.remove('show');
+      document.getElementById('btnSubmit').disabled = false;
+
+      document.getElementById('finalNum').textContent = state.number;
+      document.getElementById('finalMsg').innerHTML =
+        `<strong>${state.name}</strong> 的信息已成功提交<br/>请记住您的专属编号`;
+
+      setStep(3);
+    }, 1500);
+  }
+
+  // ── 重置 ──
+  function resetAll() {
+    state = { name:'', school:'', number:'', phone:'' };
+    ['inputName','inputSchool','inputPhone','inputClass','inputRemark'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('inputGender').value = '';
+    document.getElementById('resultBox').classList.remove('show');
+    document.getElementById('btnNext1').style.display = 'none';
+    document.getElementById('err1').classList.remove('show');
+    document.getElementById('err2').classList.remove('show');
+    setStep(1);
+  }
+
+  // ── 步骤切换 ──
+  function setStep(n) {
+    [1,2,3].forEach(i => {
+      document.getElementById('sec' + i).classList.toggle('active', i === n);
+      const s = document.getElementById('s' + i);
+      s.classList.remove('active','done');
+      if (i < n)  s.classList.add('done');
+      if (i === n) s.classList.add('active');
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── 回车快捷键 ──
+  document.getElementById('inputSchool').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doQuery();
+  });
+  document.getElementById('inputPhone').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSubmit();
+  });
+</script>
+</body>
+</html>

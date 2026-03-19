@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>扫码登记 - 二维码</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 40px 36px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.28);
+      max-width: 400px;
+      width: 100%;
+    }
+
+    .logo { font-size: 48px; margin-bottom: 10px; }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    /* QR 容器 */
+    .qr-wrap {
+      display: inline-block;
+      padding: 16px;
+      border-radius: 16px;
+      border: 2px dashed #667eea;
+      background: #f8f9ff;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    #qrcode canvas,
+    #qrcode img {
+      display: block;
+      border-radius: 8px;
+    }
+
+    /* 中心 logo 覆盖 */
+    .qr-center-logo {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 2px 8px rgba(102,126,234,.4);
+      border: 3px solid #fff;
+    }
+
+    .url-box {
+      background: #f4f4f8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #666;
+      word-break: break-all;
+      margin-bottom: 20px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .url-box span { flex: 1; }
+    .copy-btn {
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .copy-btn:active { opacity: .8; }
+
+    .steps-hint {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .hint-item {
+      background: #f0f4ff;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+    .btn {
+      flex: 1;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(102,126,234,.35);
+    }
+    .btn-outline {
+      background: #fff;
+      border: 1.5px solid #667eea;
+      color: #667eea;
+    }
+    .btn:active { transform: scale(.97); }
+
+    .tip {
+      font-size: 11px;
+      color: #bbb;
+      margin-top: 18px;
+      line-height: 1.6;
+    }
+
+    /* 自定义URL输入 */
+    .custom-url-section {
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .custom-url-section label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 13px;
+      outline: none;
+      color: #333;
+    }
+    .input-row input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102,126,234,.12);
+    }
+    .input-row button {
+      padding: 10px 14px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(0,0,0,.75);
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 30px;
+      font-size: 14px;
+      opacity: 0;
+      transition: all .3s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">📱</div>
+  <h1>扫码填写登记表</h1>
+  <p class="subtitle">使用微信或手机相机扫描下方二维码<br/>即可打开信息登记表单</p>
+
+  <!-- 自定义URL -->
+  <div class="custom-url-section">
+    <label>📎 表单访问地址</label>
+    <div class="input-row">
+      <input type="text" id="urlInput" placeholder="输入表单URL后点击生成" />
+      <button onclick="regenerate()">生成</button>
+    </div>
+  </div>
+
+  <!-- 二维码 -->
+  <div class="qr-wrap">
+    <div id="qrcode"></div>
+    <div class="qr-center-logo">📋</div>
+  </div>
+
+  <!-- 当前URL展示 -->
+  <div class="url-box">
+    <span id="currentUrl">—</span>
+    <button class="copy-btn" onclick="copyUrl()">复制</button>
+  </div>
+
+  <!-- 步骤提示 -->
+  <div class="steps-hint">
+    <div class="hint-item">① 扫码打开</div>
+    <div class="hint-item">② 输入姓名+学校</div>
+    <div class="hint-item">③ 获取编号</div>
+    <div class="hint-item">④ 填写提交</div>
+  </div>
+
+  <!-- 按钮 -->
+  <div class="btn-row">
+    <button class="btn btn-outline" onclick="downloadQR()">⬇️ 下载二维码</button>
+    <button class="btn btn-primary" onclick="openForm()">🔗 打开表单</button>
+  </div>
+
+  <p class="tip">
+    💡 将二维码打印或展示在现场<br/>
+    参与者扫码即可完成信息登记
+  </p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+  // 默认指向同目录的 index.html
+  // 如果是本地文件，自动替换为 index.html
+  let formUrl = location.href.replace('qrcode.html', 'index.html');
+
+  // 如果是直接打开 qrcode.html（file://），给个示例提示
+  if (location.protocol === 'file:') {
+    formUrl = location.href.replace('qrcode.html', 'index.html');
+  }
+
+  let qrInstance = null;
+
+  function buildQR(url) {
+    const container = document.getElementById('qrcode');
+    container.innerHTML = '';
+    qrInstance = new QRCode(container, {
+      text: url,
+      width: 220,
+      height: 220,
+      colorDark: '#4a3f8f',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+    document.getElementById('currentUrl').textContent = url;
+    document.getElementById('urlInput').value = url;
+  }
+
+  function regenerate() {
+    const val = document.getElementById('urlInput').value.trim();
+    if (!val) { showToast('请输入表单地址'); return; }
+    formUrl = val;
+    buildQR(formUrl);
+    showToast('✅ 二维码已更新');
+  }
+
+  function copyUrl() {
+    const url = document.getElementById('currentUrl').textContent;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => showToast('✅ 链接已复制'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('✅ 链接已复制');
+    }
+  }
+
+  function downloadQR() {
+    // 等 QRCode 渲染完成后获取 canvas
+    setTimeout(() => {
+      const canvas = document.querySelector('#qrcode canvas');
+      if (!canvas) { showToast('请稍后再试'); return; }
+
+      // 创建带白边的新 canvas
+      const size = canvas.width + 40;
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size + 60;
+      const ctx = c.getContext('2d');
+
+      // 背景
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // 二维码
+      ctx.drawImage(canvas, 20, 20);
+
+      // 底部文字
+      ctx.fillStyle = '#667eea';
+      ctx.font = 'bold 18px PingFang SC, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('扫码填写登记表', c.width / 2, size + 38);
+
+      const link = document.createElement('a');
+      link.download = '登记表二维码.png';
+      link.href = c.toDataURL('image/png');
+      link.click();
+      showToast('✅ 二维码已下载');
+    }, 300);
+  }
+
+  function openForm() {
+    window.open(formUrl, '_blank');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // 初始化
+  buildQR(formUrl);
+</script>
+</body>
+</html>
